@@ -40,66 +40,49 @@ Este repositorio resuelve todos estos casos. La implementación está auditada c
 
 ---
 
-## Diagramas
-
-### Arquitectura Hexagonal
-[Ver diagrama interactivo](docs/diagrams/architecture.html)
-
-### Flujo de Pagos
-[Ver diagrama interactivo](docs/diagrams/payment-workflow.html)
-
-### Máquina de Estados
-[Ver diagrama interactivo](docs/diagrams/transaction-lifecycle.html)
-
-### Secuencia de API
-[Ver diagrama interactivo](docs/diagrams/api-sequence.html)
-
-
----
-
 ## Características
 
-| Característica | Estado |
-|---|---|
-| Webpay Plus REST API v1.2 (sin SDK) | ✅ |
-| Manejo correcto de los 3 escenarios de return URL | ✅ |
-| Confirmación idempotente (doble clic/reload seguro) | ✅ |
-| Fallback inteligente para 422 (ya procesada → sin FAILED) | ✅ |
-| Polling worker para transacciones abandonadas (Vercel Cron) | ✅ |
-| Máquina de estados explícita en dominio (INITIALIZED → terminal) | ✅ |
-| Anti-Corruption Layer (el dominio no conoce HTTP) | ✅ |
-| Validación de variables de entorno con Zod 4 al startup | ✅ |
-| Página de éxito verifica estado real de la BD | ✅ |
-| Persistencia antes de llamada a red (trazabilidad garantizada) | ✅ |
-| API de reembolsos (`requestRefund`) | ✅ |
-| Rate limiting (Upstash Redis + fallback en memoria) | ✅ |
-| BetterAuth (email/password, 2FA, multi-session) | ✅ |
-| Verificación de email + reset de contraseña (Resend) | ✅ |
-| Sesiones JWE en cookies encriptadas | ✅ |
-| Audit logging completo (tabla `transaction_audit_log`) | ✅ |
-| Pino structured logging (JSON para Datadog/ELK) | ✅ |
-| Idempotencia con P2002 race condition handling | ✅ |
-| 99 tests con Vitest (unit + integration) | ✅ |
+| Característica                                                   | Estado |
+| ---------------------------------------------------------------- | ------ |
+| Webpay Plus REST API v1.2 (sin SDK)                              | ✅     |
+| Manejo correcto de los 3 escenarios de return URL                | ✅     |
+| Confirmación idempotente (doble clic/reload seguro)              | ✅     |
+| Fallback inteligente para 422 (ya procesada → sin FAILED)        | ✅     |
+| Polling worker para transacciones abandonadas (Vercel Cron)      | ✅     |
+| Máquina de estados explícita en dominio (INITIALIZED → terminal) | ✅     |
+| Anti-Corruption Layer (el dominio no conoce HTTP)                | ✅     |
+| Validación de variables de entorno con Zod 4 al startup          | ✅     |
+| Página de éxito verifica estado real de la BD                    | ✅     |
+| Persistencia antes de llamada a red (trazabilidad garantizada)   | ✅     |
+| API de reembolsos (`requestRefund`)                              | ✅     |
+| Rate limiting (Upstash Redis + fallback en memoria)              | ✅     |
+| BetterAuth (email/password, 2FA, multi-session)                  | ✅     |
+| Verificación de email + reset de contraseña (Resend)             | ✅     |
+| Sesiones JWE en cookies encriptadas                              | ✅     |
+| Audit logging completo (tabla `transaction_audit_log`)           | ✅     |
+| Pino structured logging (JSON para Datadog/ELK)                  | ✅     |
+| Idempotencia con P2002 race condition handling                   | ✅     |
+| 99 tests con Vitest (unit + integration)                         | ✅     |
 
 ---
 
 ## Stack Tecnológico
 
-| Capa | Tecnología |
-|---|---|
-| Framework | Next.js 16 (App Router, Turbopack) |
-| Lenguaje | TypeScript 5 (strict mode) |
-| ORM | Prisma 7 |
-| Base de datos | PostgreSQL 17+ |
-| Validación | Zod 4 |
-| Autenticación | BetterAuth 1.6 (email/password, 2FA, multi-session) |
-| Email | Resend (verificación, OTP, reset de contraseña) |
-| Rate Limiting | Upstash Redis (sliding window) |
-| Sesiones | Upstash Redis (secondary storage) |
-| Logging | Pino (structured JSON) |
-| Testing | Vitest (99 tests) |
-| Package Manager | Bun |
-| Deploy | Vercel (Cron Jobs incluidos) |
+| Capa            | Tecnología                                          |
+| --------------- | --------------------------------------------------- |
+| Framework       | Next.js 16 (App Router, Turbopack)                  |
+| Lenguaje        | TypeScript 5 (strict mode)                          |
+| ORM             | Prisma 7                                            |
+| Base de datos   | PostgreSQL 17+                                      |
+| Validación      | Zod 4                                               |
+| Autenticación   | BetterAuth 1.6 (email/password, 2FA, multi-session) |
+| Email           | Resend (verificación, OTP, reset de contraseña)     |
+| Rate Limiting   | Upstash Redis (sliding window)                      |
+| Sesiones        | Upstash Redis (secondary storage)                   |
+| Logging         | Pino (structured JSON)                              |
+| Testing         | Vitest (99 tests)                                   |
+| Package Manager | Bun                                                 |
+| Deploy          | Vercel (Cron Jobs incluidos)                        |
 
 ---
 
@@ -182,14 +165,14 @@ src/
 
 Aquí es donde falla el 90% de las integraciones. Transbank puede llamar a la `return_url` de **tres formas diferentes**, y debe manejar todas:
 
-| Escenario | Método HTTP | Parámetros |
-|---|---|---|
-| Pago completado (aprobado o rechazado) | `POST` | `token_ws=<token>` |
-| Usuario presionó "Cancelar" en la página de pago | `POST` | `TBK_TOKEN=<t>` + `TBK_ORDEN_COMPRA=<bo>` + `TBK_ID_SESION=<s>` |
-| Timeout (5 min sin acción del usuario) | `GET` | `TBK_TOKEN=<t>` + `TBK_ORDEN_COMPRA=<bo>` + `TBK_ID_SESION=<s>` |
+| Escenario                                        | Método HTTP | Parámetros                                                      |
+| ------------------------------------------------ | ----------- | --------------------------------------------------------------- |
+| Pago completado (aprobado o rechazado)           | `POST`      | `token_ws=<token>`                                              |
+| Usuario presionó "Cancelar" en la página de pago | `POST`      | `TBK_TOKEN=<t>` + `TBK_ORDEN_COMPRA=<bo>` + `TBK_ID_SESION=<s>` |
+| Timeout (5 min sin acción del usuario)           | `GET`       | `TBK_TOKEN=<t>` + `TBK_ORDEN_COMPRA=<bo>` + `TBK_ID_SESION=<s>` |
 
 > [!IMPORTANT]
-> Cuando el usuario *cancela* o hay *timeout*, **`token_ws` NO está presente**. Si solo maneja `token_ws`, está ignorando dos de los tres escenarios.
+> Cuando el usuario _cancela_ o hay _timeout_, **`token_ws` NO está presente**. Si solo maneja `token_ws`, está ignorando dos de los tres escenarios.
 
 ---
 
@@ -197,16 +180,16 @@ Aquí es donde falla el 90% de las integraciones. Transbank puede llamar a la `r
 
 ### Suite de Tests
 
-| Módulo | Tests | Descripción |
-|---|---|---|
-| `Transaction.test.ts` | 24 | Máquina de estados del dominio |
-| `transactionActions.test.ts` | 17 | Casos de uso de aplicación |
-| `route.test.ts` | 12 | Handlers de rutas API |
-| `upstash-secondary-storage.test.ts` | 14 | Adaptador Redis |
-| `PrismaTransactionRepository.test.ts` | 8 | Adaptador de BD |
-| `TransbankGateway.test.ts` | 6 | Adaptador HTTP Transbank |
-| `auth.test.ts` | 18 | Autenticación BetterAuth |
-| **Total** | **99** | |
+| Módulo                                | Tests  | Descripción                    |
+| ------------------------------------- | ------ | ------------------------------ |
+| `Transaction.test.ts`                 | 24     | Máquina de estados del dominio |
+| `transactionActions.test.ts`          | 17     | Casos de uso de aplicación     |
+| `route.test.ts`                       | 12     | Handlers de rutas API          |
+| `upstash-secondary-storage.test.ts`   | 14     | Adaptador Redis                |
+| `PrismaTransactionRepository.test.ts` | 8      | Adaptador de BD                |
+| `TransbankGateway.test.ts`            | 6      | Adaptador HTTP Transbank       |
+| `auth.test.ts`                        | 18     | Autenticación BetterAuth       |
+| **Total**                             | **99** |                                |
 
 ### Ejecutar Tests
 
@@ -227,25 +210,25 @@ bunx vitest run src/features/webpay/domain/Transaction.test.ts
 
 ### Autenticación (BetterAuth)
 
-| Característica | Configuración |
-|---|---|
-| Auth email/password | Habilitada |
-| Verificación de email | Requerida antes del primer login |
-| 2FA (TOTP + OTP) | Habilitada |
-| Multi-session | Permitida (múltiples dispositivos) |
-| Expiración de sesión | 7 días |
-| Refresh de sesión | Cada 24 horas |
-| Fresh age (re-auth) | 30 minutos para acciones sensibles |
-| Cache de cookies | JWE encriptado (anti-tampering) |
-| CSRF protection | Habilitada (sameSite: strict) |
-| Rate limiting | 5 intentos/min para login, 3/min para registro |
+| Característica        | Configuración                                  |
+| --------------------- | ---------------------------------------------- |
+| Auth email/password   | Habilitada                                     |
+| Verificación de email | Requerida antes del primer login               |
+| 2FA (TOTP + OTP)      | Habilitada                                     |
+| Multi-session         | Permitida (múltiples dispositivos)             |
+| Expiración de sesión  | 7 días                                         |
+| Refresh de sesión     | Cada 24 horas                                  |
+| Fresh age (re-auth)   | 30 minutos para acciones sensibles             |
+| Cache de cookies      | JWE encriptado (anti-tampering)                |
+| CSRF protection       | Habilitada (sameSite: strict)                  |
+| Rate limiting         | 5 intentos/min para login, 3/min para registro |
 
 ### Rate Limiting
 
-| Endpoint | Límite | Ventana |
-|---|---|---|
-| POST /api/auth/sign-in | 5 intentos | 1 minuto |
-| POST /api/auth/sign-up | 3 intentos | 1 minuto |
+| Endpoint                  | Límite      | Ventana  |
+| ------------------------- | ----------- | -------- |
+| POST /api/auth/sign-in    | 5 intentos  | 1 minuto |
+| POST /api/auth/sign-up    | 3 intentos  | 1 minuto |
 | POST /api/webpay/checkout | 10 requests | 1 minuto |
 
 ---
@@ -294,18 +277,18 @@ Abra [http://localhost:3000/checkout](http://localhost:3000/checkout).
 
 Estas son las credenciales oficiales públicas de Transbank para integración:
 
-| Variable | Valor |
-|---|---|
-| `WEBPAY_COMMERCE_CODE` | `597055555532` |
-| `WEBPAY_API_SECRET` | `579B532A7440BB0C9079DED94D31EA1615BACEB56610332264630D42D0A36B1C` |
+| Variable               | Valor                                                              |
+| ---------------------- | ------------------------------------------------------------------ |
+| `WEBPAY_COMMERCE_CODE` | `597055555532`                                                     |
+| `WEBPAY_API_SECRET`    | `579B532A7440BB0C9079DED94D31EA1615BACEB56610332264630D42D0A36B1C` |
 
 **Tarjetas de prueba en el formulario de Transbank:**
 
-| Tipo | Número | Resultado |
-|---|---|---|
-| VISA aprobada | `4051 8856 0044 6623` | Aprobada |
-| VISA rechazada | `4197 0230 0000 0185` | Rechazada |
-| Mastercard aprobada | `5186 0595 5959 0568` | Aprobada |
+| Tipo                | Número                | Resultado |
+| ------------------- | --------------------- | --------- |
+| VISA aprobada       | `4051 8856 0044 6623` | Aprobada  |
+| VISA rechazada      | `4197 0230 0000 0185` | Rechazada |
+| Mastercard aprobada | `5186 0595 5959 0568` | Aprobada  |
 
 CVV: cualquier número de 3 dígitos. Vencimiento: cualquier fecha futura. RUT: `11111111-1`. Contraseña: `123`.
 
@@ -315,45 +298,45 @@ CVV: cualquier número de 3 dígitos. Vencimiento: cualquier fecha futura. RUT: 
 
 ### Transbank
 
-| Variable | Requerida | Default (dev) | Descripción |
-|---|---|---|---|
-| `WEBPAY_COMMERCE_CODE` | ✅ | `597055555532` | Código de comercio de Transbank |
-| `WEBPAY_API_SECRET` | ✅ | Clave de integración | Secret key de la API |
-| `WEBPAY_ENVIRONMENT` | ✅ | `integration` | `integration` o `production` |
+| Variable               | Requerida | Default (dev)        | Descripción                     |
+| ---------------------- | --------- | -------------------- | ------------------------------- |
+| `WEBPAY_COMMERCE_CODE` | ✅        | `597055555532`       | Código de comercio de Transbank |
+| `WEBPAY_API_SECRET`    | ✅        | Clave de integración | Secret key de la API            |
+| `WEBPAY_ENVIRONMENT`   | ✅        | `integration`        | `integration` o `production`    |
 
 ### Base de Datos
 
-| Variable | Requerida | Default (dev) | Descripción |
-|---|---|---|---|
-| `DATABASE_URL` | ✅ | — | URL completa de conexión PostgreSQL |
+| Variable       | Requerida | Default (dev) | Descripción                         |
+| -------------- | --------- | ------------- | ----------------------------------- |
+| `DATABASE_URL` | ✅        | —             | URL completa de conexión PostgreSQL |
 
 ### Aplicación
 
-| Variable | Requerida | Default (dev) | Descripción |
-|---|---|---|---|
-| `NEXT_PUBLIC_APP_URL` | ✅ | `http://localhost:3000` | URL base de la app (sin slash final) |
-| `CRON_SECRET` | ✅ | — | Secret ≥ 32 chars para `/api/webpay/poll` |
+| Variable              | Requerida | Default (dev)           | Descripción                               |
+| --------------------- | --------- | ----------------------- | ----------------------------------------- |
+| `NEXT_PUBLIC_APP_URL` | ✅        | `http://localhost:3000` | URL base de la app (sin slash final)      |
+| `CRON_SECRET`         | ✅        | —                       | Secret ≥ 32 chars para `/api/webpay/poll` |
 
 ### Upstash (Rate Limiting + Sesiones)
 
-| Variable | Requerida | Default (dev) | Descripción |
-|---|---|---|---|
-| `UPSTASH_REDIS_REST_URL` | Opcional | — | URL de Upstash Redis |
-| `UPSTASH_REDIS_REST_TOKEN` | Opcional | — | Token de Upstash Redis |
+| Variable                   | Requerida | Default (dev) | Descripción            |
+| -------------------------- | --------- | ------------- | ---------------------- |
+| `UPSTASH_REDIS_REST_URL`   | Opcional  | —             | URL de Upstash Redis   |
+| `UPSTASH_REDIS_REST_TOKEN` | Opcional  | —             | Token de Upstash Redis |
 
 ### BetterAuth
 
-| Variable | Requerida | Default (dev) | Descripción |
-|---|---|---|---|
-| `BETTER_AUTH_SECRET` | ✅ | — | Secret de encriptación (≥ 32 chars) |
-| `BETTER_AUTH_URL` | ✅ (prod) | `http://localhost:3000` | URL base para endpoints de auth |
+| Variable             | Requerida | Default (dev)           | Descripción                         |
+| -------------------- | --------- | ----------------------- | ----------------------------------- |
+| `BETTER_AUTH_SECRET` | ✅        | —                       | Secret de encriptación (≥ 32 chars) |
+| `BETTER_AUTH_URL`    | ✅ (prod) | `http://localhost:3000` | URL base para endpoints de auth     |
 
 ### Resend (Email)
 
-| Variable | Requerida | Default (dev) | Descripción |
-|---|---|---|---|
-| `RESEND_API_KEY` | Opcional* | — | API key de resend.com |
-| `RESEND_FROM_EMAIL` | Opcional* | — | Email verificado para envío |
+| Variable            | Requerida | Default (dev) | Descripción                 |
+| ------------------- | --------- | ------------- | --------------------------- |
+| `RESEND_API_KEY`    | Opcional* | —             | API key de resend.com       |
+| `RESEND_FROM_EMAIL` | Opcional* | —             | Email verificado para envío |
 
 > *Opcional en desarrollo (loguea en vez de enviar). Requerido en producción.
 
@@ -497,20 +480,20 @@ Si Transbank cambia su API, URL, o headers mañana, **solo toque `TransbankGatew
 
 El 422 de Transbank merece atención especial. Su documentación dice:
 
-> *Si el comercio reintenta el commit de una transacción ya confirmada, recibirá HTTP 422.*
+> _Si el comercio reintenta el commit de una transacción ya confirmada, recibirá HTTP 422._
 
 Esto pasa más seguido de lo que piensa: doble clic del usuario, reload de página, reintento del worker, caída de red después del commit. El enfoque correcto **no es** marcar `FAILED` — es consultar el estado real:
 
 ```typescript
 try {
-  const response = await gateway.commitTransaction(token);
-  // Flujo normal...
+	const response = await gateway.commitTransaction(token);
+	// Flujo normal...
 } catch (error) {
-  if (error instanceof TransbankAlreadyProcessedError) {
-    // 422: ya procesada → recuperar estado real sin marcar FAILED
-    const status = await gateway.getTransactionStatus(token);
-    // Ahora sí actualizamos el estado correctamente
-  }
+	if (error instanceof TransbankAlreadyProcessedError) {
+		// 422: ya procesada → recuperar estado real sin marcar FAILED
+		const status = await gateway.getTransactionStatus(token);
+		// Ahora sí actualizamos el estado correctamente
+	}
 }
 ```
 
@@ -518,14 +501,14 @@ try {
 
 ## Limitaciones de la API de Transbank
 
-| Restricción | Valor | Impacto |
-|---|---|---|
-| `buy_order` máximo | 26 caracteres | Validado en dominio |
-| `session_id` máximo | 61 caracteres | UUID v4 = 36 chars ✅ |
-| Monto máximo CLP | 999,999,999 | Validado en dominio |
-| Monto mínimo | > 0 | Validado en dominio |
-| Disponibilidad de estado (`GET /transactions/{token}`) | 7 días desde creación | El worker respeta esto |
-| Reembolso (`POST /transactions/{token}/refunds`) | Mismo día hábil para reversión; anulación tiene reglas distintas | No ignorar en producción |
+| Restricción                                            | Valor                                                            | Impacto                  |
+| ------------------------------------------------------ | ---------------------------------------------------------------- | ------------------------ |
+| `buy_order` máximo                                     | 26 caracteres                                                    | Validado en dominio      |
+| `session_id` máximo                                    | 61 caracteres                                                    | UUID v4 = 36 chars ✅    |
+| Monto máximo CLP                                       | 999,999,999                                                      | Validado en dominio      |
+| Monto mínimo                                           | > 0                                                              | Validado en dominio      |
+| Disponibilidad de estado (`GET /transactions/{token}`) | 7 días desde creación                                            | El worker respeta esto   |
+| Reembolso (`POST /transactions/{token}/refunds`)       | Mismo día hábil para reversión; anulación tiene reglas distintas | No ignorar en producción |
 
 ---
 
