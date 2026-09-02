@@ -43,72 +43,17 @@ Este repositorio resuelve todos estos casos. La implementación está auditada c
 ## Diagramas
 
 ### Arquitectura Hexagonal
-
 [Ver diagrama interactivo](docs/diagrams/architecture.html)
 
 ### Flujo de Pagos
-
 [Ver diagrama interactivo](docs/diagrams/payment-workflow.html)
 
-```mermaid
-flowchart LR
-    subgraph 1["1. Iniciar"]
-        A[Checkout] --> B[initiateTransaction]
-        B --> C[TransbankGateway]
-    end
-    subgraph 2["2. Pagar"]
-        C --> D[Webpay Form]
-        D --> E[Usuario paga]
-    end
-    subgraph 3["3. Confirmar"]
-        E --> F[return_url]
-        F --> G[commit]
-        G --> H[AUTHORIZED]
-    end
-    1 --> 2 --> 3
-```
-
 ### Máquina de Estados
-
 [Ver diagrama interactivo](docs/diagrams/transaction-lifecycle.html)
 
-```mermaid
-stateDiagram-v2
-    [*] --> INITIALIZED: create()
-    INITIALIZED --> AUTHORIZED: commit() success
-    INITIALIZED --> REJECTED: issuer decline
-    INITIALIZED --> FAILED: network error
-    AUTHORIZED --> REVERSED: requestRefund()
-    REVERSED --> [*]
-    REJECTED --> [*]
-    FAILED --> [*]
-```
-
 ### Secuencia de API
-
 [Ver diagrama interactivo](docs/diagrams/api-sequence.html)
 
-```mermaid
-sequenceDiagram
-    participant Client
-    participant API
-    participant DB
-    participant Transbank
-
-    Client->>API: POST /api/webpay/checkout
-    API->>DB: INSERT (INITIALIZED)
-    API->>Transbank: POST /transactions
-    Transbank-->>API: { token, url }
-    API-->>Client: redirect url
-
-    Client->>Transbank: GET form
-    Client->>Transbank: POST card data
-    Transbank->>API: POST /api/webpay/return
-    API->>Transbank: PUT /transactions/{token}
-    Transbank-->>API: status + auth_code
-    API->>DB: UPDATE (AUTHORIZED)
-    API-->>Client: redirect /success
-```
 
 ---
 
