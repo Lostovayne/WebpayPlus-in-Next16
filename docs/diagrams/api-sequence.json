@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Webpay Plus — API Sequence",
+    "viewBox": [800, 900],
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "client", "type": "external", "label": "Browser", "sublabel": "checkout" },
+    { "id": "api", "type": "backend", "label": "Next.js API", "sublabel": "/api/webpay" },
+    { "id": "db", "type": "database", "label": "PostgreSQL", "sublabel": "transactions" },
+    { "id": "tbk", "type": "cloud", "label": "Transbank", "sublabel": "webpay3g.cl" }
+  ],
+  "segments": [
+    { "from": 100, "to": 300, "label": "1. Create" },
+    { "from": 350, "to": 500, "label": "2. Pay" },
+    { "from": 550, "to": 800, "label": "3. Commit" }
+  ],
+  "messages": [
+    { "from": "client", "to": "api", "y": 170, "label": "POST /checkout", "variant": "emphasis" },
+    { "from": "api", "to": "db", "y": 210, "label": "INSERT", "variant": "default" },
+    { "from": "api", "to": "tbk", "y": 250, "label": "POST /tx", "variant": "emphasis" },
+    { "from": "tbk", "to": "api", "y": 290, "label": "token+url", "variant": "return" },
+    { "from": "client", "to": "tbk", "y": 380, "label": "GET form", "variant": "default" },
+    { "from": "client", "to": "tbk", "y": 420, "label": "POST card", "variant": "emphasis" },
+    { "from": "tbk", "to": "api", "y": 460, "label": "POST return", "variant": "emphasis" },
+    { "from": "api", "to": "tbk", "y": 580, "label": "PUT commit", "variant": "emphasis" },
+    { "from": "tbk", "to": "api", "y": 620, "label": "status", "variant": "return" },
+    { "from": "api", "to": "db", "y": 660, "label": "UPDATE", "variant": "emphasis" },
+    { "from": "api", "to": "client", "y": 700, "label": "redirect", "variant": "emphasis" }
+  ],
+  "activations": [
+    { "participant": "api", "from": 164, "to": 296, "type": "backend" },
+    { "participant": "db", "from": 204, "to": 666, "type": "database" },
+    { "participant": "tbk", "from": 244, "to": 296, "type": "cloud" },
+    { "participant": "client", "from": 374, "to": 426, "type": "external" },
+    { "participant": "tbk", "from": 454, "to": 466, "type": "cloud" },
+    { "participant": "api", "from": 454, "to": 706, "type": "backend" },
+    { "participant": "tbk", "from": 574, "to": 626, "type": "cloud" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Create Phase", "items": ["Save DB before Transbank", "Returns token + URL", "User redirected"] },
+    { "dot": "emerald", "title": "Commit Phase", "items": ["Transbank POSTs return_url", "PUT /transactions/{token}", "422 = GET status fallback"] }
+  ]
+}

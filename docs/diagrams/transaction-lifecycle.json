@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Transaction State Machine",
+    "viewBox": [1000, 600],
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    { "id": "main", "label": "Flow" }
+  ],
+  "states": [
+    { "id": "initialized", "type": "start", "label": "INITIALIZED", "lane": "main", "col": 0, "step": "01", "tag": "pending" },
+    { "id": "authorized", "type": "success", "label": "AUTHORIZED", "lane": "main", "col": 2, "step": "02", "tag": "success" },
+    { "id": "reversed", "type": "waiting", "label": "REVERSED", "lane": "main", "col": 4, "step": "03", "tag": "terminal" }
+  ],
+  "transitions": [
+    { "from": "initialized", "to": "authorized", "variant": "emphasis" },
+    { "from": "authorized", "to": "reversed", "variant": "security" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Happy Path", "items": ["INITIALIZED → AUTHORIZED", "AUTHORIZED → REVERSED (refund)"] },
+    { "dot": "rose", "title": "Terminal", "items": ["AUTHORIZED cannot revert", "REVERSED is final"] }
+  ]
+}

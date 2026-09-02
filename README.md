@@ -2,7 +2,7 @@
 
 # WebpayPlus-in-Next16
 
-### Integración Completa de Pagos con Transbank Webpay Plus en Next.js 16
+### Producción-ready Webpay Plus integration for Next.js 16
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)
@@ -14,7 +14,7 @@
 
 **Template profesional para e-commerce chileno con autenticación, rate limiting, logging estructurado, y arquitectura hexagonal.**
 
-[Documentación Transbank](https://transbankdevelopers.cl/documentacion/webpay-plus) · [API Reference](https://transbankdevelopers.cl/referencia/webpay#webpay-plus) · [Reportar Bug](../../issues)
+[Transbank Docs](https://transbankdevelopers.cl/documentacion/webpay-plus) · [API Reference](https://transbankdevelopers.cl/referencia/webpay#webpay-plus) · [Issues](../../issues)
 
 </div>
 
@@ -37,6 +37,78 @@ La mayoría de integraciones Webpay que encuentras en línea tienen los mismos e
 - No tienen **worker de recuperación** → si el usuario paga y pierde conexión, la transacción queda `INITIALIZED` para siempre
 
 Este repositorio resuelve todos estos casos. La implementación está auditada contra la referencia oficial de la API v1.2.
+
+---
+
+## Diagramas
+
+### Arquitectura Hexagonal
+
+[Ver diagrama interactivo](docs/diagrams/architecture.html)
+
+### Flujo de Pagos
+
+[Ver diagrama interactivo](docs/diagrams/payment-workflow.html)
+
+```mermaid
+flowchart LR
+    subgraph 1["1. Iniciar"]
+        A[Checkout] --> B[initiateTransaction]
+        B --> C[TransbankGateway]
+    end
+    subgraph 2["2. Pagar"]
+        C --> D[Webpay Form]
+        D --> E[Usuario paga]
+    end
+    subgraph 3["3. Confirmar"]
+        E --> F[return_url]
+        F --> G[commit]
+        G --> H[AUTHORIZED]
+    end
+    1 --> 2 --> 3
+```
+
+### Máquina de Estados
+
+[Ver diagrama interactivo](docs/diagrams/transaction-lifecycle.html)
+
+```mermaid
+stateDiagram-v2
+    [*] --> INITIALIZED: create()
+    INITIALIZED --> AUTHORIZED: commit() success
+    INITIALIZED --> REJECTED: issuer decline
+    INITIALIZED --> FAILED: network error
+    AUTHORIZED --> REVERSED: requestRefund()
+    REVERSED --> [*]
+    REJECTED --> [*]
+    FAILED --> [*]
+```
+
+### Secuencia de API
+
+[Ver diagrama interactivo](docs/diagrams/api-sequence.html)
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant API
+    participant DB
+    participant Transbank
+
+    Client->>API: POST /api/webpay/checkout
+    API->>DB: INSERT (INITIALIZED)
+    API->>Transbank: POST /transactions
+    Transbank-->>API: { token, url }
+    API-->>Client: redirect url
+
+    Client->>Transbank: GET form
+    Client->>Transbank: POST card data
+    Transbank->>API: POST /api/webpay/return
+    API->>Transbank: PUT /transactions/{token}
+    Transbank-->>API: status + auth_code
+    API->>DB: UPDATE (AUTHORIZED)
+    API-->>Client: redirect /success
+```
 
 ---
 
@@ -83,13 +155,10 @@ Este repositorio resuelve todos estos casos. La implementación está auditada c
 | Testing | Vitest (99 tests) |
 | Package Manager | Bun |
 | Deploy | Vercel (Cron Jobs incluidos) |
-| SAST | GGA (pre-commit hook) |
 
 ---
 
-## Arquitectura
-
-Arquitectura Hexagonal (Puertos y Adaptadores) organizada por scope de features:
+## Estructura del Proyecto
 
 ```
 src/
@@ -110,8 +179,7 @@ src/
 │   │   ├── auth.ts                   # Configuración de BetterAuth
 │   │   └── infrastructure/
 │   │       ├── email-service.ts           # Templates + envío de emails (Resend)
-│   │       ├── upstash-secondary-storage.ts  # Adaptador Redis para sesiones
-│   │       └── upstash-secondary-storage.test.ts
+│   │       └── upstash-secondary-storage.ts
 │   │
 │   ├── webpay/                       # Módulo de pagos
 │   │   ├── domain/
@@ -136,33 +204,6 @@ src/
     └── rate-limit.ts                 # Factory + helpers de rate limiting
 ```
 
-### Flujo de Datos
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│ 1. INICIAR                                                          │
-│    checkout/page.tsx                                               │
-│    └── initiateTransactionAction(amount)                            │
-│        ├── Crear WebpayTransaction (INITIALIZED)                   │
-│        ├── Persistir ANTES de llamada a red                        │
-│        ├── TransbankGateway.createTransaction() → token + URL       │
-│        ├── Guardar token en BD                                      │
-│        └── redirect() → formulario de pago de Transbank             │
-├─────────────────────────────────────────────────────────────────────┤
-│ 2. CONFIRMAR (callback de Transbank)                                │
-│    POST /api/webpay/return?token_ws=<token>                         │
-│    └── confirmTransactionAction(token)                               │
-│        ├── A) Normal: commitTransaction() → AUTHORIZED | REJECTED   │
-│        ├── B) 422: getTransactionStatus() → fallback, sin FAILED    │
-│        └── C) Ya terminal: idempotente, retornar estado actual      │
-├─────────────────────────────────────────────────────────────────────┤
-│ 3. RECUPERAR (Vercel Cron)                                          │
-│    GET /api/webpay/poll  [Authorization: Bearer <CRON_SECRET>]      │
-│    └── pollStaleTransactionsAction()                                 │
-│        └── Buscar INITIALIZED > 10 min → getTransactionStatus()     │
-└─────────────────────────────────────────────────────────────────────┘
-```
-
 ---
 
 ## Los 3 Escenarios de Return URL
@@ -177,29 +218,6 @@ Aquí es donde falla el 90% de las integraciones. Transbank puede llamar a la `r
 
 > [!IMPORTANT]
 > Cuando el usuario *cancela* o hay *timeout*, **`token_ws` NO está presente**. Si solo maneja `token_ws`, está ignorando dos de los tres escenarios.
-
----
-
-## Máquina de Estados de Transacciones
-
-```
-                    ┌──────────┐
-                    │ INITIALIZED │
-                    └─────┬────┘
-           ┌──────────────┼──────────────┬──────────────┐
-           ▼              ▼              ▼              ▼
-    ┌─────────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐
-    │ AUTHORIZED  │ │ REJECTED │ │ ABORTED  │ │  FAILED  │
-    └──────┬──────┘ └──────────┘ └──────────┘ └──────────┘
-           │
-           ▼
-    ┌──────────┐
-    │ REVERSED │
-    └──────────┘
-```
-
-> [!CAUTION]
-> Una transacción `AUTHORIZED` **NUNCA puede revertirse a `FAILED`**. Si Transbank ya cobró y tu sistema falla después, debe llamar a `requestRefund()`. Un rollback de estado es un desastre contable y una violación de las políticas de Transbank.
 
 ---
 
@@ -231,12 +249,6 @@ bunx vitest run --coverage
 bunx vitest run src/features/webpay/domain/Transaction.test.ts
 ```
 
-### Arquitectura de Tests
-
-- **Tests unitarios**: Entidades de dominio, máquina de estados, casos de uso — sin dependencias externas
-- **Tests de infraestructura**: Adaptadores Upstash con `fetch()` mockeado — sin Redis real
-- **Tests de integración**: Handlers de rutas API con gateways mockeados — sin Transbank/BD real
-
 ---
 
 ## Seguridad
@@ -263,13 +275,6 @@ bunx vitest run src/features/webpay/domain/Transaction.test.ts
 | POST /api/auth/sign-in | 5 intentos | 1 minuto |
 | POST /api/auth/sign-up | 3 intentos | 1 minuto |
 | POST /api/webpay/checkout | 10 requests | 1 minuto |
-
-### Variables de Entorno
-
-- Todas las secrets validadas al startup con Zod (fail-fast)
-- `BETTER_AUTH_URL`: sin default en producción (lanza error si falta)
-- `RESEND_API_KEY`/`RESEND_FROM_EMAIL`: opcionales en dev, requeridas en producción
-- Upstash: opcional en dev (fallback en memoria), requerido en producción
 
 ---
 
@@ -465,7 +470,7 @@ En el dashboard del proyecto → **Settings → Environment Variables**, agregue
 
 ### 2. Verificar Cron Jobs
 
-El archivo `vercel.json` configura el cron automáticamente. Verifique que tu plan de Vercel soporte Cron Jobs (Pro o superior).
+El archivo `vercel.json` configura el cron automáticamente. Verifique que su plan de Vercel soporte Cron Jobs (Pro o superior).
 
 ### 3. Deploy
 

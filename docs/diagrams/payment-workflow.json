@@ -1,0 +1,39 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Webpay Plus — Payment Flow",
+    "viewBox": [1100, 550],
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    { "id": "user", "label": "User" },
+    { "id": "app", "label": "Application" },
+    { "id": "tbk", "label": "Transbank" }
+  ],
+  "phases": [
+    { "id": "init", "label": "1. Initiate", "fromCol": 0, "toCol": 1, "variant": "emphasis" },
+    { "id": "pay", "label": "2. Pay", "fromCol": 2, "toCol": 2, "variant": "emphasis" },
+    { "id": "confirm", "label": "3. Confirm", "fromCol": 3, "toCol": 4, "variant": "emphasis" }
+  ],
+  "mainPath": ["checkout", "create-action", "gateway", "pay-form", "callback", "commit"],
+  "nodes": [
+    { "id": "checkout", "lane": "user", "col": 0, "type": "external", "label": "Checkout", "width": 110 },
+    { "id": "create-action", "lane": "app", "col": 1, "type": "backend", "label": "initiate", "width": 110 },
+    { "id": "gateway", "lane": "app", "col": 2, "type": "cloud", "label": "Gateway", "width": 110 },
+    { "id": "pay-form", "lane": "tbk", "col": 2, "type": "external", "label": "Webpay Form", "width": 110 },
+    { "id": "callback", "lane": "tbk", "col": 3, "type": "external", "label": "Return", "width": 110 },
+    { "id": "commit", "lane": "app", "col": 4, "type": "backend", "label": "commit", "width": 110 }
+  ],
+  "edges": [
+    { "id": "start", "from": "checkout", "to": "create-action", "variant": "emphasis" },
+    { "id": "call-gateway", "from": "create-action", "to": "gateway", "variant": "default" },
+    { "id": "gw-pay", "from": "gateway", "to": "pay-form", "variant": "emphasis" },
+    { "id": "pay-cb", "from": "pay-form", "to": "callback", "variant": "default" },
+    { "id": "cb-commit", "from": "callback", "to": "commit", "variant": "emphasis" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Persist Before Network", "items": ["Save DB before Transbank", "Audit trail guaranteed"] },
+    { "dot": "emerald", "title": "Idempotent", "items": ["422 = already processed", "No double charge"] }
+  ]
+}
