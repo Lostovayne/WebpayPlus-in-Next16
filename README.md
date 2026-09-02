@@ -204,6 +204,33 @@ src/
     └── rate-limit.ts                 # Factory + helpers de rate limiting
 ```
 
+### Flujo de Datos
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│ 1. INICIAR                                                          │
+│    checkout/page.tsx                                                │
+│    └── initiateTransactionAction(amount)                            │
+│        ├── Crear WebpayTransaction (INITIALIZED)                    │
+│        ├── Persistir ANTES de llamada a red                         │
+│        ├── TransbankGateway.createTransaction() → token + URL       │
+│        ├── Guardar token en BD                                      │
+│        └── redirect() → formulario de pago de Transbank             │
+├─────────────────────────────────────────────────────────────────────┤
+│ 2. CONFIRMAR (callback de Transbank)                                │
+│    POST /api/webpay/return?token_ws=<token>                         │
+│    └── confirmTransactionAction(token)                              │
+│        ├── A) Normal: commitTransaction() → AUTHORIZED | REJECTED   │
+│        ├── B) 422: getTransactionStatus() → fallback, sin FAILED    │
+│        └── C) Ya terminal: idempotente, retornar estado actual      │
+├─────────────────────────────────────────────────────────────────────┤
+│ 3. RECUPERAR (Vercel Cron)                                          │
+│    GET /api/webpay/poll  [Authorization: Bearer <CRON_SECRET>]      │
+│    └── pollStaleTransactionsAction()                                │
+│        └── Buscar INITIALIZED > 10 min → getTransactionStatus()     │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
 ---
 
 ## Los 3 Escenarios de Return URL
